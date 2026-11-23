@@ -187,6 +187,12 @@ PanelWindow {
     property int eqWidth: 440
     property int eqHeight: 250
 
+    // Mikser (środkowy przycisk na pigułce wyjścia): szerokość jak korektor,
+    // wysokość idzie za liczbą aplikacji i nie schodzi poniżej karty muzyki —
+    // z tych samych powodów co wyżej.
+    readonly property int mixerWidth: mixerPanel.implicitWidth
+    readonly property int mixerHeight: mixerPanel.implicitHeight
+
     // Pytanie o aktualizację (UpdateService) też zajmuje całą wyspę.
     // Wysokość idzie za treścią panelu (liczba commitów, wynik).
     readonly property int updateWidth: updatePanel.implicitWidth
@@ -222,7 +228,8 @@ PanelWindow {
     // otwarcie formularza nie ma przestawiać rozmiaru okna layer-shella.
     readonly property int maxCardHeight: Math.max(...cardHeights, airpods.implicitHeight,
                                                   notifications.historyHeight, overlayHeight,
-                                                  artPreviewSize, eqHeight, updatePanel.maxHeight)
+                                                  artPreviewSize, eqHeight, mixerPanel.maxHeight,
+                                                  updatePanel.maxHeight)
     property int bottomReserve: 6
     implicitHeight: topMargin + maxCardHeight + bottomReserve + jobBarGap + jobBar.height
     color: "transparent"
@@ -303,7 +310,7 @@ PanelWindow {
         || outputChip.hovering || outputChipIdle.hovering || micSwitch.hovering
         || connectivity.hovering || notifications.hovering || airpods.hovering
         || (overlay.item ? overlay.item.hovering : false)
-        || eqPanel.hovering || updatePanel.hovering || clockCard.hovering
+        || eqPanel.hovering || mixerPanel.hovering || updatePanel.hovering || clockCard.hovering
     readonly property bool pointerInside: areaHover.hovered || controlsHovered || pillHover.hovered
 
     onPointerInsideChanged: {
@@ -527,6 +534,7 @@ PanelWindow {
     onExpandedChanged: if (!expanded) {
         root.artPreview = false;
         root.eqView = false;
+        root.mixerView = false;
     }
 
     // ---- podgląd okładki ----
@@ -540,6 +548,7 @@ PanelWindow {
     onCurrentKeyChanged: {
         artPreview = false;
         eqView = false;
+        mixerView = false;
     }
 
     // ---- korektor ----
@@ -549,6 +558,24 @@ PanelWindow {
     property bool eqView: false
     readonly property bool eqShown: eqView && expanded && !overlayOpen && !updateShown
         && currentKey === "music"
+
+    // ---- mikser ----
+    // Jak korektor: zastępuje kartę muzyki, nie jest kartą.
+    property bool mixerView: false
+    readonly property bool mixerShown: mixerView && expanded && !overlayOpen && !updateShown
+        && currentKey === "music"
+
+    Binding {
+        target: AudioService
+        property: "mixerActive"
+        value: root.expanded
+    }
+
+    function openMixer() {
+        root.artPreview = false;
+        root.eqView = false;
+        root.mixerView = true;
+    }
 
     // ---- aktualizacja ----
     // Jak korektor: zastępuje karuzelę, nie jest kartą. Sama rozwija wyspę
@@ -743,11 +770,13 @@ PanelWindow {
     readonly property int expandedWidth: overlayOpen ? overlayWidth
         : updateShown ? updateWidth
         : artPreviewShown ? artPreviewSize
-        : eqShown ? eqWidth : cardWidths[currentCard]
+        : eqShown ? eqWidth
+        : mixerShown ? mixerWidth : cardWidths[currentCard]
     readonly property int expandedHeight: overlayOpen ? overlayHeight
         : updateShown ? updateHeight
         : artPreviewShown ? artPreviewSize
-        : eqShown ? eqHeight : cardHeights[currentCard]
+        : eqShown ? eqHeight
+        : mixerShown ? mixerHeight : cardHeights[currentCard]
 
     // ---- Discord ----
     readonly property bool inVoice: DiscordService.inVoice
@@ -842,9 +871,10 @@ PanelWindow {
         // wpisywania hasła zabrałaby wyspę spod ręki. Wpis i tak zostaje
         // w historii, więc nic nie ginie.
         if (root.overlayOpen) return;
-        // To samo przy korektorze: przeciągany suwak zniknąłby spod kursora.
+        // To samo przy korektorze i mikserze: przeciągany suwak zniknąłby
+        // spod kursora.
         // Przy pytaniu o aktualizację karta przykryłaby je przed odpowiedzią.
-        if (root.eqShown || root.updateShown) return;
+        if (root.eqShown || root.mixerShown || root.updateShown) return;
         // Karta ukryta w konfiguracji — rozwinięcie pokazałoby inną, bez powodu.
         if (card < 0) return;
         if (root.currentCard !== card && root.keyBeforeNotice === "")
@@ -1237,9 +1267,10 @@ PanelWindow {
 
             target: null
             // Pod nakładką kółko należy do jej list, nie do karuzeli; nad
-            // korektorem do suwaków (poza nimi nie robi nic — przewinięcie
-            // karty zamknęłoby panel pod ręką).
-            enabled: root.expanded && !root.overlayOpen && !root.eqShown && !root.updateShown
+            // korektorem i mikserem do suwaków (poza nimi nie robi nic —
+            // przewinięcie karty zamknęłoby panel pod ręką).
+            enabled: root.expanded && !root.overlayOpen && !root.eqShown && !root.mixerShown
+                && !root.updateShown
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             property real accum: 0
 
@@ -1508,7 +1539,7 @@ PanelWindow {
             x: (island.width - root.slotWidth) / 2 - stripOffset
 
             readonly property bool shown: root.expanded && !root.overlayOpen && !root.artPreviewShown
-                && !root.eqShown && !root.updateShown
+                && !root.eqShown && !root.mixerShown && !root.updateShown
             opacity: shown ? 1 : 0
             visible: opacity > 0.01
 
@@ -1735,6 +1766,7 @@ PanelWindow {
                                 id: outputChip
                                 Layout.topMargin: 4
                                 maxWidth: 180
+                                onMixerRequested: root.openMixer()
                             }
 
                             RowLayout {
@@ -1855,6 +1887,7 @@ PanelWindow {
                                 id: outputChipIdle
                                 Layout.topMargin: 4
                                 maxWidth: 200
+                                onMixerRequested: root.openMixer()
                             }
                         }
                     }
@@ -2286,6 +2319,29 @@ PanelWindow {
             }
 
             onClosed: root.eqView = false
+        }
+
+        // ---- mikser ------------------------------------------------------
+        // Od góry wyspy, nie wyśrodkowany: wysokość zmienia się razem z listą
+        // aplikacji, a wyśrodkowany panel skakałby przy tym w górę i w dół.
+        MixerPanel {
+            id: mixerPanel
+
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: implicitWidth
+            height: implicitHeight
+
+            accent: root.spectrumColor
+            opacity: root.mixerShown ? 1 : 0
+            visible: opacity > 0.01
+            enabled: root.mixerShown
+
+            Behavior on opacity {
+                NumberAnimation { duration: root.mixerShown ? 300 : 120; easing.type: Easing.OutCubic }
+            }
+
+            onClosed: root.mixerView = false
         }
 
         // ---- aktualizacja ------------------------------------------------

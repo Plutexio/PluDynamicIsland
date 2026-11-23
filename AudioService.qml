@@ -4,7 +4,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
 
-// Wyjścia dźwięku (sinki PipeWire) i przełączanie domyślnego. Cienka warstwa
+// Wyjścia dźwięku (sinki PipeWire), przełączanie domyślnego i głośność
+// aplikacji do miksera. Cienka warstwa
 // nad Quickshell.Services.Pipewire: lista sinków jest przeliczana z modelu
 // węzłów, a wybór idzie przez preferredDefaultAudioSink (metadane
 // default.configured.audio.sink — WirePlumber zapamiętuje je jak pavucontrol).
@@ -117,6 +118,86 @@ Singleton {
         objects: root.current ? [root.current] : []
     }
 
+    // ---- mikser: głośność per aplikacja ----
+    // Strumienie odtwarzania złączone w jeden wiersz na aplikację: przeglądarka
+    // ma strumień na kartę, a Discord osobny na rozmowę i na dźwięki. Suwak
+    // ustawia wszystkie naraz; pokazuje najgłośniejszy, a "wyciszona" znaczy,
+    // że wyciszone są wszystkie — słychać ją, dopóki gra choć jeden.
+    //
+    // Nazwa i proces są w `properties`, a te (jak `audio`) istnieją tylko dla
+    // węzła związanego, więc wyspa włącza wiązanie na czas rozwinięcia:
+    // właśnie wtedy może paść klik otwierający mikser, a poza tym nikt z tego
+    // nie korzysta. WirePlumber sam pamięta głośność aplikacji między
+    // uruchomieniami (restore-stream), tu nie ma czego zapisywać.
+    property bool mixerActive: false
+    readonly property var apps: {
+        // Lista .desktop dojeżdża po starcie; samo wołanie heuristicLookup
+        // niżej nie jest zależnością.
+        NotificationService.appCount;
+
+        const groups = {};
+        const streams = priv.boundStreams;
+        for (let i = 0; i < streams.length; i++) {
+            const n = streams[i];
+            const p = n.properties;
+            // Klucz po procesie, nie po application.name — ten bywa nazwą
+            // biblioteki (Discord: "WEBRTC VoiceEngine"). Java przez OpenAL
+            // nie podaje niczego poza nazwą węzła.
+            const appId = p["pipewire.access.portal.app_id"] || "";
+            const binary = p["application.process.binary"] || "";
+            const appName = p["application.name"] || "";
+            const key = appId || binary || appName || n.name;
+
+            if (!groups[key]) {
+                const entry = NotificationService.resolveApp(appId, binary)
+                    || NotificationService.resolveApp("", appName)
+                    || NotificationService.resolveApp("", n.name);
+                groups[key] = {
+                    key: key,
+                    name: entry ? entry.name : capitalized(appName || binary || n.name),
+                    icon: entry && entry.icon ? Quickshell.iconPath(entry.icon, true) : "",
+                    nodes: []
+                };
+            }
+            groups[key].nodes.push(n);
+        }
+        // Po nazwie, nie w kolejności pojawienia się: strumień przeglądarki
+        // znika i wraca z każdym filmem, a wiersz ma zostać na swoim miejscu.
+        return Object.values(groups).sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    // Nazwa węzła albo procesu ("java") stoi w wierszu obok nazw z .desktop.
+    function capitalized(text) {
+        return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+
+    function appVolume(app) {
+        return app.nodes.reduce((v, n) => n.audio ? Math.max(v, n.audio.volume) : v, 0);
+    }
+
+    function appMuted(app) {
+        return app.nodes.every(n => !n.audio || n.audio.muted);
+    }
+
+    function setAppVolume(app, value) {
+        const v = Math.max(0, Math.min(1, value));
+        app.nodes.forEach(n => {
+            if (!n.audio) return;
+            n.audio.volume = v;
+            // Podgłośnienie wyciszonej ma ją odciszyć, jak przy wyjściu.
+            if (v > 0 && n.audio.muted) n.audio.muted = false;
+        });
+    }
+
+    function toggleAppMute(app) {
+        const muted = !appMuted(app);
+        app.nodes.forEach(n => { if (n.audio) n.audio.muted = muted; });
+    }
+
+    PwObjectTracker {
+        objects: root.mixerActive ? priv.streams : []
+    }
+
     function selectSink(node) {
         if (!node) return;
         Pipewire.preferredDefaultAudioSink = node;
@@ -163,16 +244,26 @@ Singleton {
         id: priv
         property var sinks: []
         property var sources: []
+        property var streams: []
         readonly property var boundSources: sources.filter(n => n.ready && n.audio !== null)
+        readonly property var boundStreams: root.mixerActive
+            ? streams.filter(n => n.ready && n.audio !== null) : []
     }
 
     function rebuild() {
         const v = Pipewire.nodes.values;
         const outSinks = [];
         const outSources = [];
+        const outStreams = [];
         for (let i = 0; i < v.length; i++) {
             const n = v[i];
-            if (n.isStream) continue;
+            if (n.isStream) {
+                // Wyjście korektora to też strumień odtwarzania, ale jego
+                // suwak regulowałby wszystko naraz, jak głośność wyjścia.
+                if (n.type === PwNodeType.AudioOutStream && n.name !== EqualizerService.sinkName + "_out")
+                    outStreams.push(n);
+                continue;
+            }
             // Korektor wyspy (EqualizerService) to też Audio/Sink, ale nie
             // miejsce docelowe: WirePlumber sam wpina go przed domyślne
             // wyjście. Po nazwie, nie po "filter.smart" — `properties`
@@ -184,6 +275,7 @@ Singleton {
         }
         priv.sinks = outSinks;
         priv.sources = outSources;
+        priv.streams = outStreams;
     }
 
     Connections {

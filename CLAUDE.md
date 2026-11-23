@@ -55,6 +55,11 @@ i pomyli pomiar (dwie instancje widzą nawzajem swoje skutki). Sondy, które zmi
 stan systemu, uruchamiaj z **kopii** projektu w katalogu roboczym sesji, nie z tego
 katalogu. Sondy czysto odczytowe mogą zostać w projekcie, ale i tak kasuj je od razu.
 
+Nowy komponent zapisuj **przed** plikiem, który go używa. W odwrotnej kolejności
+przeładowanie pada („MixerPanel is not a type”), a sam nowy plik następnego nie
+wywołuje (zmierzone) — instancja zostaje na starej wersji, bez widocznego objawu.
+Po wdrożeniu sprawdź `qs log -p . --no-color | tail`.
+
 **Wyglądu nie oceniaj na ślepo.** `grim`, `slurp` ani `wayshot` nie są tu
 zainstalowane, ale Qt potrafi zrobić zrzut samo: `item.grabToImage(r =>
 r.saveToFile("/tmp/x.png"), Qt.size(w, h))` w sondzie zapisuje PNG, który da się
@@ -73,6 +78,13 @@ Czego **nie da się** tu sprawdzić: ruchu kursora. Brak `ydotool`/`dotool`, uż
 nie jest w grupie `input`, a Wayland z założenia nie pozwala klientom przesuwać
 wskaźnika. Hover, najechanie i klikanie musi potwierdzić użytkownik — geometrię
 policz i zmierz, ale nie twierdź, że interakcja działa.
+
+Trasę kliknięć da się za to sprawdzić bez kompozytora: `import QtTest` w KOPII,
+`TestCase { id: tc; when: false }` i `tc.mouseClick(item, x, y, Qt.MiddleButton)`
+(także `mousePress`/`mouseMove`/`mouseWheel`) wstrzykują zdarzenia wprost do okna.
+Sztuczny ruch przestawia hover i wyspa się zwija, więc na czas testu `pinned = true`.
+`WlrLayershell.layer: WlrLayer.Background` w kopii chowa okno testowe pod oknami.
+To dowód na trasę zdarzeń, nie na hover pod prawdziwym kursorem.
 
 Uwaga przy liczeniu procesów: `pgrep -f 'cava -p'` łapie też własną linię poleceń
 powłoki. Używaj `pgrep -xc cava`. Przy sprawdzaniu sierot pamiętaj, że użytkownik
@@ -771,6 +783,36 @@ Dwie pułapki:
   wyjścia z tą samą informacją (`waitMs: 0` + `suppressed`).
 
 Pigułka ma wtedy 280 × 44 (`glanceBarWidth` 168 + reszta rzędu).
+
+Mikser (`MixerPanel`, środkowy przycisk na pigułce wyjścia) działa jak korektor:
+`mixerView`/`mixerShown` podmienia `expandedWidth/Height` i gasi `cardStrip`,
+kółko wyspy i `showCardNotice`. Różnice i pułapki:
+
+- `type === PwNodeType.AudioOutStream` łapie też `island_eq_out`, wyjście
+  korektora — odsiane po nazwie. W kopii z inną `sinkName` wyjście **prawdziwego**
+  korektora użytkownika wraca na listę; to artefakt testu.
+- `properties` strumienia są puste bez wiązania, więc `apps` wymaga
+  `mixerActive`. Wiąże `root.expanded`, nie `mixerShown`: wiersze mają stać od
+  pierwszej klatki otwarcia, a wysokość nie ma przeskakiwać z 1 wiersza na N.
+- Klucz grupy to proces, nie `application.name` (Discord: „WEBRTC VoiceEngine”).
+  Java przez OpenAL (`media.role` Game) ma tylko `node.name` = `java`.
+- `ListView` buduje delegaty także niewidoczny, a ikony ładują się synchronicznie
+  — stąd pusty model przy schowanym panelu. Budowa przy otwarciu: 13–17 ms, więc
+  bez `Loadera`.
+- Model to `ScriptModel` z **kluczami** (stringi porównują się po wartości), a wiersz
+  sam szuka aplikacji. `apps` przelicza się przy każdej zmianie tytułu karty
+  w przeglądarce; goła tablica przebudowałaby delegaty pod przeciąganym suwakiem.
+- Panel kotwiczony do góry wyspy, nie `centerIn`: wysokość zmienia się razem z listą
+  i nie potrzeba drugiej sprężyny na `height`, jak w `UpdatePanel`.
+- Suwak ciągnięty do końca wyjeżdża poza wyspę, więc `dragging` wchodzi do
+  `hovering` (licznik `heldRows` z `Component.onDestruction` — strumień potrafi
+  zniknąć w trakcie przeciągania).
+- **Test zmienia głośność prawdziwych aplikacji** — WirePlumber ją zapamięta. Atrapy:
+  `pw-play -P '{ application.process.binary="ptest" state.restore-props=false }'
+  cisza.wav` (nic nie zostaje w `~/.local/state/wireplumber/stream-properties`,
+  sprawdzone), a w kopii
+  bezpiecznik w `setAppVolume`/`setVolume`/`cycleSink`, żeby pudło o jeden wiersz
+  nie trafiło w Discorda.
 
 Mikrofon systemowy (przełącznik `micSwitch` na karcie Discorda) wycisza **wszystkie**
 źródła `AudioSource`, nie tylko domyślne — aplikacja może słuchać innego wejścia

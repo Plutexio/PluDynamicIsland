@@ -180,6 +180,8 @@ wyspa by się zwijała, pigułka wracała pod kursor i tak w kółko.
 | `SpectrumBars.qml` | Słupki widma — jeden komponent dla zwiniętej pigułki i wizualizatora na karcie muzyki. |
 | `EqualizerService.qml` | Singleton: 10-pasmowy korektor z lsp-plugins wpięty w PipeWire (smart filter), gotowe i własne ustawienia. |
 | `EqualizerPanel.qml` | Panel korektora na całą wyspę: przełącznik, ustawienia, suwaki pasm z krzywą. |
+| `MixerPanel.qml` | Mikser na całą wyspę: głośność wyjścia i po wierszu na aplikację (dane w `AudioService`). |
+| `MixerRow.qml` | Wiersz miksera: ikona wyciszająca, nazwa, procent, suwak. |
 | `DiscordService.qml` | Singleton: stan rozmowy głosowej i komendy mute/deafen/rozłącz przez mostek. |
 | `PrivacyService.qml` | Singleton: co nagrywa — ekran i mikrofon z `pw-dump -m` (PipeWire), kamera z `camera_watch.py`. |
 | `camera_watch.py` | Kto trzyma otwarte `/dev/video*` (inotify + `/proc`) — kamera używana z pominięciem PipeWire. |
@@ -1013,12 +1015,28 @@ dokąd leci dźwięk. Pigułka robi podwójną robotę:
 - **klik w ikonę** (lewe 22 px) wycisza i odcisza — wyciszone poznasz po
   czerwonej przekreślonej ikonie i przygaszonym procencie,
 - **klik w resztę** pigułki dalej przełącza wyjście, jak przedtem,
+- **środkowy przycisk** w dowolnym miejscu pigułki otwiera [mikser](#mikser),
 - podgłośnienie wyciszonego wyjścia samo je odcisza — inaczej procent rośnie,
   a z głośników dalej nic nie leci.
 
 Skala to 0–1 liniowo, ta sama co w `wpctl get-volume` (zmierzone: 0,75 po obu
 stronach). Głośność dotyczy **wyjścia**, nie odtwarzacza — działa też wtedy,
 gdy nic nie gra (pigułka jest wtedy na karcie „Nic nie gra").
+
+### Mikser
+
+Środkowy przycisk na pigułce wyjścia rozwija wyspę w mikser (440 px szerokości,
+wysokość za liczbą aplikacji, od 167 do 343 px): głośność wyjścia, a pod nią po
+wierszu na aplikację, alfabetycznie. Więcej niż 5 aplikacji — lista się przewija.
+
+- **suwak** przeciąga się myszą albo zmienia kółkiem (ten sam krok co pigułka),
+- **klik w ikonę** wycisza; podgłośnienie wyciszonej aplikacji ją odcisza,
+- **zamyka** strzałka, środkowy przycisk w dowolnym miejscu panelu i zjechanie
+  kursorem z wyspy.
+
+Wiele strumieni jednej aplikacji (karty przeglądarki) to jeden wiersz: suwak
+ustawia wszystkie naraz i pokazuje najgłośniejszy. Głośności aplikacji między
+uruchomieniami pamięta WirePlumber, więc wyspa ich nie zapisuje.
 
 ### Zerknięcia
 

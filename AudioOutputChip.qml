@@ -8,7 +8,8 @@ import QtQuick
 // i to było za dużo. Tutaj głośność nie zabiera ani piksela: korzysta
 // z elementu, który i tak tam stał.
 //
-// Podział kliknięć: ikona wycisza, reszta pigułki przełącza wyjście.
+// Podział kliknięć: ikona wycisza, reszta pigułki przełącza wyjście, środkowy
+// przycisk (w całej pigułce) otwiera mikser.
 // Kółko zmienia głośność i jest POŁYKANE, żeby nie przeleciało do wyspy
 // jako zmiana karty.
 //
@@ -22,6 +23,8 @@ IslandClip {
 
     readonly property bool hovering: (mouse.containsMouse && chip.switchable) || iconMouse.containsMouse
     readonly property bool switchable: AudioService.sinks.length > 1
+
+    signal mixerRequested()
 
     // Dłuższe nazwy urządzeń są obcinane, żeby nie rozpychać kolumny tytułu.
     property int maxWidth: 180
@@ -125,6 +128,15 @@ IslandClip {
         cursorShape: Qt.PointingHandCursor
         enabled: chip.canVolume
         onClicked: AudioService.toggleMute()
+    }
+
+    // Osobny obszar, bo `mouse` jest wyłączony przy jednym wyjściu, a mikser
+    // ma się otwierać zawsze. Bez hovera, a lewy przycisk przelatuje niżej,
+    // więc nie przeszkadza tamtym dwóm.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.MiddleButton
+        onClicked: chip.mixerRequested()
     }
 
     // Kółko nad pigułką zmienia głośność zamiast przełączać kartę.
