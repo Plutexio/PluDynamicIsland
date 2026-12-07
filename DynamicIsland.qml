@@ -684,9 +684,21 @@ PanelWindow {
     readonly property var cardWidths: cardKeys.map(k => cardSizes[k][0])
     readonly property var cardHeights: cardKeys.map(k => cardSizes[k][1])
 
-    // Slot karuzeli = największa karta. Musi być stały, żeby przesunięcie
-    // paska było liniowe w indeksie.
-    readonly property int slotWidth: 440
+    // Karuzela jest pionowa: karty leżą jedna pod drugą jak lista, każda
+    // w slocie o swojej wysokości, z odstępem cardGap. Odstęp musi być
+    // większy niż przestrzelenie sprężyny wyspy (~3% wysokości), inaczej
+    // brzeg sąsiedniej karty mignąłby przy krawędzi pod koniec rozwijania.
+    readonly property int cardGap: 24
+    // Początek (y) slotu każdej karty w pasku — suma wysokości kart nad nią.
+    readonly property var cardOffsets: {
+        const out = [];
+        let y = 0;
+        for (const h of cardHeights) {
+            out.push(y);
+            y += h + cardGap;
+        }
+        return out;
+    }
 
     // Przejazd karuzeli animuje się TYLKO wtedy, gdy kartę zmienia użytkownik
     // kółkiem. Kartę ustawioną przez samą wyspę (powiadomienie, start transferu,
@@ -1491,27 +1503,32 @@ PanelWindow {
         }
 
         // ---- widok rozwinięty: pasek kart ------------------------------
-        // Każda karta ma zawartość o stałym rozmiarze, wyśrodkowaną w slocie
-        // o szerokości największej karty. Wyspa animuje swój rozmiar i przycina —
-        // dzięki temu przy animacji nic się nie rozjeżdża, treść po prostu
-        // "wyłania się" spod krawędzi, tak jak w iOS. Sąsiednie karty są
-        // poza wyspą, bo slot jest szerszy niż każda z nich.
+        // Pionowa lista kart. Każda karta ma zawartość o stałym rozmiarze,
+        // wyśrodkowaną w slocie o swojej wysokości i szerokości wyspy. Wyspa
+        // animuje swój rozmiar i przycina — dzięki temu przy animacji nic się
+        // nie rozjeżdża, treść po prostu "wyłania się" spod krawędzi, tak jak
+        // w iOS. Sąsiednie karty są poza wyspą: od aktywnej dzieli je cardGap.
 
         Item {
             id: cardStrip
 
-            width: root.slotWidth * root.cardCount
-            height: parent.height
+            width: parent.width
+            height: root.cardOffsets.length > 0
+                ? root.cardOffsets[root.cardCount - 1] + root.cardHeights[root.cardCount - 1] : 0
 
-            property real stripOffset: root.currentCard * root.slotWidth
+            // Środek aktywnej karty w układzie paska. Karta nad aktywną, która
+            // zmienia wysokość (minutniki, powiadomienie), przesuwa jej slot,
+            // a stripOffset idzie razem z nim — aktywna nie drgnie.
+            property real stripOffset: (root.cardOffsets[root.currentCard] ?? 0)
+                + (root.cardHeights[root.currentCard] ?? 0) / 2
             Behavior on stripOffset {
                 enabled: root.animateCardChange
                 NumberAnimation { duration: 420; easing.type: Easing.OutCubic }
             }
 
-            // Środek liczony z ANIMOWANEJ szerokości wyspy — aktywna karta
+            // Środek liczony z ANIMOWANEJ wysokości wyspy — aktywna karta
             // zostaje w środku przez cały czas rozciągania.
-            x: (island.width - root.slotWidth) / 2 - stripOffset
+            y: island.height / 2 - stripOffset
 
             readonly property bool shown: root.expanded && !root.overlayOpen && !root.artPreviewShown
                 && !root.eqShown && !root.mixerShown && !root.updateShown
@@ -1529,7 +1546,9 @@ PanelWindow {
             CardSlot {
                 id: musicSlot
                 card: root.cardMusic
-                slotWidth: root.slotWidth
+                slotY: root.cardOffsets[card] ?? 0
+                slotHeight: root.cardHeights[card] ?? 0
+                pitch: slotHeight + root.cardGap
                 stripOffset: cardStrip.stripOffset
                 depth: root.carouselDepth
                 current: cardStrip.shown && root.currentCard === card
@@ -1872,7 +1891,9 @@ PanelWindow {
             CardSlot {
                 id: airpodsSlot
                 card: root.cardAirPods
-                slotWidth: root.slotWidth
+                slotY: root.cardOffsets[card] ?? 0
+                slotHeight: root.cardHeights[card] ?? 0
+                pitch: slotHeight + root.cardGap
                 stripOffset: cardStrip.stripOffset
                 depth: root.carouselDepth
                 current: cardStrip.shown && root.currentCard === card
@@ -1890,7 +1911,9 @@ PanelWindow {
             CardSlot {
                 id: discordSlot
                 card: root.cardDiscord
-                slotWidth: root.slotWidth
+                slotY: root.cardOffsets[card] ?? 0
+                slotHeight: root.cardHeights[card] ?? 0
+                pitch: slotHeight + root.cardGap
                 stripOffset: cardStrip.stripOffset
                 depth: root.carouselDepth
                 current: cardStrip.shown && root.currentCard === card
@@ -2013,7 +2036,9 @@ PanelWindow {
             CardSlot {
                 id: clockSlot
                 card: root.cardClock
-                slotWidth: root.slotWidth
+                slotY: root.cardOffsets[card] ?? 0
+                slotHeight: root.cardHeights[card] ?? 0
+                pitch: slotHeight + root.cardGap
                 stripOffset: cardStrip.stripOffset
                 depth: root.carouselDepth
                 current: cardStrip.shown && root.currentCard === card
@@ -2038,7 +2063,9 @@ PanelWindow {
             CardSlot {
                 id: connectivitySlot
                 card: root.cardConnectivity
-                slotWidth: root.slotWidth
+                slotY: root.cardOffsets[card] ?? 0
+                slotHeight: root.cardHeights[card] ?? 0
+                pitch: slotHeight + root.cardGap
                 stripOffset: cardStrip.stripOffset
                 depth: root.carouselDepth
                 current: cardStrip.shown && root.currentCard === card
@@ -2059,7 +2086,9 @@ PanelWindow {
             CardSlot {
                 id: notificationsSlot
                 card: root.cardNotifications
-                slotWidth: root.slotWidth
+                slotY: root.cardOffsets[card] ?? 0
+                slotHeight: root.cardHeights[card] ?? 0
+                pitch: slotHeight + root.cardGap
                 stripOffset: cardStrip.stripOffset
                 depth: root.carouselDepth
                 current: cardStrip.shown && root.currentCard === card
