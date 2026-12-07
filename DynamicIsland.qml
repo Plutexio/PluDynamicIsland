@@ -2104,11 +2104,12 @@ PanelWindow {
         }
 
         // ---- kropki: która karta jest aktywna ---------------------------
+        // Pionowo, przy prawej krawędzi — w tę samą stronę co przewijanie.
 
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 6
+        Column {
+            anchors.right: parent.right
+            anchors.rightMargin: 6
+            anchors.verticalCenter: parent.verticalCenter
             spacing: 4
 
             opacity: cardStrip.opacity
@@ -2121,13 +2122,13 @@ PanelWindow {
                     required property int index
                     readonly property bool active: index === root.currentCard
 
-                    width: active ? 10 : 4
-                    height: 4
+                    width: 4
+                    height: active ? 10 : 4
                     radius: 2
                     antialiasing: true
                     color: active ? "#f2f2f2" : Qt.rgba(1, 1, 1, 0.25)
 
-                    Behavior on width {
+                    Behavior on height {
                         NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
                     }
                     Behavior on color {
