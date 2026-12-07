@@ -277,13 +277,14 @@ Item {
     // ---------------------------------------------------------------
 
     // Plusik w lewym górnym rogu — prawy zajmują przyciski pierwszego
-    // minutnika z listy. Bliżej rogu się nie da: wyspa ma tu promień 30
-    // i róg kółka wchodziłby pod zaokrąglenie.
+    // minutnika z listy. Wyspa ma tu promień 30: przy (12, 10) podświetlone
+    // kółko stało 7,6 px od łuku i wyglądało, jakby wciskało się w ramkę
+    // (zrzut w trybie dodawania). Przy (15, 13) jest 11,8 px od łuku.
     Rectangle {
         id: addButton
 
-        x: 12
-        y: 10
+        x: 15
+        y: 13
         width: 22
         height: 22
         radius: 11
