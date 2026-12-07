@@ -706,9 +706,9 @@ PanelWindow {
     // razu: wyspa rozwija się wtedy jednocześnie z przejazdem kart i widać
     // przewijanie, którego nikt nie zamawiał.
     //
-    // Flagę ustawiamy PRZED zmianą karty i zostaje ona do następnej zmiany —
-    // nie ma czego zerować po animacji, a Behavior sprawdza `enabled` dopiero
+    // Flagę ustawiamy PRZED zmianą karty, bo Behavior sprawdza `enabled`
     // w chwili, gdy powiązanie stripOffset przeliczy się na nową wartość.
+    // Gaśnie sama na końcu przejazdu (patrz Behavior w cardStrip).
     property bool animateCardChange: false
 
     function setCard(card, animated) {
@@ -1523,7 +1523,18 @@ PanelWindow {
                 + (root.cardHeights[root.currentCard] ?? 0) / 2
             Behavior on stripOffset {
                 enabled: root.animateCardChange
-                NumberAnimation { duration: 420; easing.type: Easing.OutCubic }
+                // Koniec przejazdu gasi flagę. stripOffset zależy też od
+                // wysokości kart, więc pozostawiona flaga animowałaby każdą
+                // późniejszą zmianę wysokości (minutnik, "+", odtwarzacz):
+                // slot skacze od razu, a środek dojeżdża 420 ms — aktywna
+                // karta podskakiwała o 40 px (zmierzone), a sąsiad wjeżdżał
+                // w wyspę. Kolejny ząbek w trakcie przejazdu ustawia flagę
+                // na nowo przed zmianą karty, więc łańcuch kółkiem jedzie dalej.
+                NumberAnimation {
+                    duration: 420
+                    easing.type: Easing.OutCubic
+                    onRunningChanged: if (!running) root.animateCardChange = false
+                }
             }
 
             // Środek liczony z ANIMOWANEJ wysokości wyspy — aktywna karta

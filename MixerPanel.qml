@@ -39,11 +39,9 @@ Item {
     }
 
     // Tło: drugi klik środkowym zamyka, jak drugi klik w nakładkę Wi-Fi.
-    // Lewy połykany, bo pudło obok suwaka przypięłoby wyspę (jej MouseArea
-    // leży niżej) i zostałaby otwarta po zamknięciu miksera.
     MouseArea {
         anchors.fill: parent
-        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+        acceptedButtons: Qt.MiddleButton
         onClicked: mouse => { if (mouse.button === Qt.MiddleButton) panel.closed(); }
     }
 

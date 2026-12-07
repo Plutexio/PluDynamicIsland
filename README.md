@@ -55,8 +55,8 @@ Powiadomienia i tak trafiają do historii, tylko nie widać dymka.
   **zegar** (duży zegar + data), **łączność** (przełączniki Wi‑Fi i Bluetooth,
   lista urządzeń Bluetooth z baterią) i **powiadomienia** (świeże powiadomienie
   na całej karcie jak dymek, trwający transfer plików, historia z przyciskiem
-  otwarcia aplikacji przy każdym wpisie). Kropki na dole
-  pokazują aktywną kartę.
+  otwarcia aplikacji przy każdym wpisie). Kropki pionowo przy
+  prawej krawędzi pokazują aktywną kartę.
 - **Przy nowym powiadomieniu** — rozwija się sama na ~4,5 s na karcie
   powiadomień, potem wraca na kartę, na której była. Świeże powiadomienie
   zajmuje całą kartę, niższą niż historia (`popupHeight` 118 px zamiast

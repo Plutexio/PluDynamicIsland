@@ -146,7 +146,10 @@ więc aktywna karta zostaje w środku przez cały czas rozciągania, a sąsiedni
 poza wyspą. `cardGap` (24) musi przekraczać przestrzelenie sprężyny (~3%
 wysokości), inaczej brzeg sąsiada mignąłby na krawędzi. Karta NAD aktywną, która
 zmienia wysokość (minutniki), przesuwa slot aktywnej, a `stripOffset` jedzie z nim
-— aktywna nie drgnie (zmierzone: +60 px na zegarze, środek łączności bez zmian).
+— aktywna nie drgnie (zmierzone: +60 px na zegarze, środek łączności bez zmian,
+także tuż po przejeździe kółkiem). Dlatego `animateCardChange` gaśnie na końcu
+przejazdu: pozostawiona animowałaby też zmiany wysokości i karta podskakiwała
+o 40 px (zmierzone przed poprawką).
 Przewijanie to animacja `stripOffset`, nie `y` — `y` musi pozostać powiązaniem. Animuje się **tylko zmiana karty kółkiem**: kartę
 ustawioną przez wyspę (powiadomienie, transfer, zmiana utworu, pigułka rozmowy)
 widać od razu na miejscu, inaczej przejazd kart nakłada się na rozwijanie.
