@@ -11,8 +11,8 @@ import Quickshell.Networking
 // Karta jest PODGLĄDEM i szybkim przełącznikiem. Wszystko, co wymaga
 // wpisywania — hasło do nowej sieci, PIN przy parowaniu — dzieje się
 // w nakładkach (WifiPanel, BluetoothPanel), które karta otwiera sygnałami
-// openWifi / openBluetooth. Nakładka nie zmieściłaby się w slocie karuzeli
-// (slotWidth = 440), a podniesienie slotu przestawiłoby wszystkie karty.
+// openWifi / openBluetooth. Nakładka nie jest kartą karuzeli — kółko nad
+// formularzem nie może przewinąć karty spod ręki.
 //
 // Karta ma stały rozmiar (trzecia geometria z DynamicIsland) i wystawia
 // `hovering`, które wyspa dolicza do controlsHovered — każdy element z własną

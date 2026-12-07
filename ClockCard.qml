@@ -19,8 +19,9 @@ Item {
     property int rowSpacing: 2
     property int visibleRows: 3      // więcej = lista przewijana kółkiem
     property int clockColumnWidth: 172   // "sobota, 17 października" przy 150 się obcinała
-    // Kropki stron karuzeli siedzą 6 px nad dolną krawędzią wyspy i nachodziły
-    // na ostatni wiersz (zmierzone zrzutem) — stąd większy margines na dole.
+    // Kropki stron karuzeli siedziały kiedyś 6 px nad dolną krawędzią wyspy
+    // i nachodziły na ostatni wiersz (zmierzone zrzutem) — stąd większy margines
+    // na dole. Dziś stoją pionowo przy prawej krawędzi.
     property int listTopMargin: 8
     property int listBottomMargin: 14
 

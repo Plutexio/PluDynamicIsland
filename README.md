@@ -48,8 +48,8 @@ Powiadomienia i tak trafiają do historii, tylko nie widać dymka.
 - **W spoczynku** — mała pigułka z miniaturką okładki tego, co gra, zegarem
   i wizualizacją spektrum dźwięku. Miniaturka pojawia się dopiero, gdy okładka
   faktycznie się wczyta — inaczej siedziałby tam pusty kwadracik.
-- **Po najechaniu / kliknięciu** — rozwija się w karuzelę pięciu kart
-  przewijaną kółkiem myszy: **muzyka** (okładka, tytuł, wykonawca, pasek
+- **Po najechaniu** — rozwija się w pionową karuzelę pięciu kart
+  przewijaną kółkiem myszy (w dół = następna): **muzyka** (okładka, tytuł, wykonawca, pasek
   postępu, przyciski, pigułka z wyjściem dźwięku — klik przełącza na następny
   sink PipeWire), **Discord** (kanał, timer, mute / deafen / rozłącz),
   **zegar** (duży zegar + data), **łączność** (przełączniki Wi‑Fi i Bluetooth,
@@ -112,9 +112,13 @@ przez co licznik skakał o 2. `SystemClock` tyka równo z sekundą zegara
 (zmierzone: stale ~6 ms po pełnej sekundzie).
 
 Każda karta ma własny rozmiar docelowy (`cardWidths` / `cardHeights`), a wyspa
-animuje się do rozmiaru aktywnej. Zawartość kart ma stały rozmiar i jest
-wyśrodkowana w slocie o szerokości największej karty (`slotWidth`), więc przy
-animacji nic się nie przelicza — sąsiednie karty są po prostu poza wyspą.
+animuje się do rozmiaru aktywnej. Karty leżą jedna pod drugą jak lista: każda
+w slocie o swojej wysokości, z odstępem `cardGap` (24 px), a zawartość ma stały
+rozmiar i jest wyśrodkowana w slocie, więc przy animacji nic się nie przelicza —
+sąsiednie karty są po prostu nad i pod wyspą. Odstęp dobrany tak, żeby przekraczał
+przestrzelenie sprężyny (~3% wysokości, czyli ~5 px przy najwyższej karcie 170 px):
+przy 24 px zrzuty wszystkich kart w spoczynku nie pokazują brzegu sąsiada.
+Kropki stron stoją pionowo przy prawej krawędzi.
 
 **Przejazd karuzeli animuje się tylko wtedy, gdy kartę zmieniasz kółkiem.**
 Kartę ustawioną przez samą wyspę — powiadomienie, start transferu, zmiana
@@ -216,7 +220,7 @@ wyspa by się zwijała, pigułka wracała pod kursor i tak w kółko.
 | `discord_bridge.py` | Mostek Python ↔ lokalne RPC Discorda (gniazdo unixowe), JSON linia po linii. |
 | `UpdateService.qml` | Singleton: przy starcie `git fetch`, nowe commity na `master` → pytanie, fast-forward po „Tak". |
 | `UpdatePanel.qml` | Pytanie o aktualizację na całą wyspę: lista commitów, Tak / Nie, wynik. |
-| `CardSlot.qml` | Slot karuzeli kart z głębią przy przewijaniu (skala + przygaszenie od odległości). |
+| `CardSlot.qml` | Slot pionowej karuzeli kart (wysokość karty) z głębią przy przewijaniu (skala + przygaszenie od odległości). |
 | `CascadeShift.qml` | Wejście kaskadowe bloków karty — `Translate` z opóźnieniem zależnym od kroku. |
 | `ArtSwap.qml` | Okładka z przejściem przy zmianie utworu: obrót wokół osi Y albo przenikanie. |
 | `RollingText.qml` | Tekst, który przy zmianie wjeżdża od dołu (tytuł, wykonawca). |
@@ -337,8 +341,8 @@ Na górze `DynamicIsland.qml`:
 
 Rozmiary wyspy: `collapsedWidth/Height` oraz `cardWidths/cardHeights` per karta
 (`expandedWidth/Height` wynikają z aktywnej karty **albo z otwartej nakładki**).
-`slotWidth` musi być nie mniejszy niż największa szerokość karty — nakładki
-celowo go **nie** dotyczą, bo nie są kartami karuzeli.
+Nakładki nie są kartami karuzeli — zastępują cały pasek kart, więc kółko
+nad formularzem nie przewinie karty spod ręki.
 
 Zmierzone przy otwartej nakładce: `expandedWidth/Height` = 620 × 360,
 `reachWidth/Height` = to samo (maska okna zgadza się z kształtem), wysokość
@@ -715,8 +719,8 @@ wpisywania, dzieje się w nakładkach.
   w wiersz Wi‑Fi otwiera nakładkę Wi‑Fi, w wiersz Bluetooth albo w `+` nad listą
   — nakładkę Bluetootha.
 - **Nakładka** zastępuje całą karuzelę i rozciąga wyspę do 620 × 360 px. Nie jest
-  kartą: karta musiałaby zmieścić się w slocie (`slotWidth` = 440), a podniesienie
-  slotu przestawiłoby geometrię wszystkich pozostałych kart. Zamyka ją `Escape`,
+  kartą: jako pozycja listy kart dałaby się przewinąć kółkiem w trakcie wpisywania
+  hasła. Zamyka ją `Escape`,
   strzałka w lewo albo zjechanie kursorem.
 
 ### Nakładka Wi‑Fi

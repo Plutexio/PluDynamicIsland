@@ -137,20 +137,25 @@ Wyspa ma **trzy** rozmiary, które celowo nie są tym samym:
 3. **Zawartość** — treść rozwinięta ma stały rozmiar i jest wyśrodkowana, a wyspa
    ją przycina. Dzięki temu układ nie przelicza się w trakcie animacji.
 
-Rozmiar docelowy zależy od aktywnej karty (`cardWidths[currentCard]`). Karty leżą
-w pasku `cardStrip`, każda w slocie o stałej szerokości `slotWidth` (= największa
-karta), z zawartością wyśrodkowaną w slocie. Pasek ma `x` liczony z **animowanej**
-szerokości wyspy, więc aktywna karta zostaje w środku przez cały czas rozciągania,
-a sąsiednie są poza wyspą. Przewijanie to animacja `stripOffset`, nie `x` — `x`
-musi pozostać powiązaniem. Animuje się **tylko zmiana karty kółkiem**: kartę
+Rozmiar docelowy zależy od aktywnej karty (`cardWidths[currentCard]`). Karuzela
+jest **pionowa**: karty leżą w pasku `cardStrip` jedna pod drugą jak lista, każda
+w slocie o **swojej** wysokości (`cardOffsets` = suma wysokości kart wyżej plus
+`cardGap`), z zawartością wyśrodkowaną w slocie. `stripOffset` to środek aktywnej
+karty w układzie paska, a pasek ma `y` liczony z **animowanej** wysokości wyspy,
+więc aktywna karta zostaje w środku przez cały czas rozciągania, a sąsiednie są
+poza wyspą. `cardGap` (24) musi przekraczać przestrzelenie sprężyny (~3%
+wysokości), inaczej brzeg sąsiada mignąłby na krawędzi. Karta NAD aktywną, która
+zmienia wysokość (minutniki), przesuwa slot aktywnej, a `stripOffset` jedzie z nim
+— aktywna nie drgnie (zmierzone: +60 px na zegarze, środek łączności bez zmian).
+Przewijanie to animacja `stripOffset`, nie `y` — `y` musi pozostać powiązaniem. Animuje się **tylko zmiana karty kółkiem**: kartę
 ustawioną przez wyspę (powiadomienie, transfer, zmiana utworu, pigułka rozmowy)
 widać od razu na miejscu, inaczej przejazd kart nakłada się na rozwijanie.
 Każda zmiana idzie przez `setCard(karta, animowane)`, które ustawia
 `animateCardChange` przed przypisaniem.
 
 Aktywna karta jest pamiętana po **nazwie** (`currentKey`), a `currentCard` to
-indeks wyprowadzony z `cardKeys` — karta AirPodsów wchodzi do karuzeli (na
-lewo od muzyki, indeks 0) tylko przy połączonych słuchawkach i przesuwa indeksy
+indeks wyprowadzony z `cardKeys` — karta AirPodsów wchodzi do karuzeli (nad
+muzyką, indeks 0) tylko przy połączonych słuchawkach i przesuwa indeksy
 wszystkich kart. `cardDiscord` itd. to `cardKeys.indexOf(...)`, nie stałe. Nowa karta =
 wpis w `cardKeys` + `cardSizes`. `airPodsShown` przestawia `Connections`, nie
 powiązanie: `animateCardChange` musi zgasnąć **przed** zmianą układu, inaczej
@@ -213,10 +218,11 @@ Objaw pomyłki w tym miejscu jest mylący: **kliknięcia działają, hover nie**
 pasek kart gaśnie, a `expandedWidth/Height` idą na `overlayWidth × overlayHeight`
 (620 × 360). Panel żyje w `Loaderze`, więc powstaje dopiero przy otwarciu.
 
-**Nakładka NIE jest kartą karuzeli i nie może nią zostać.** Karta musi zmieścić
-się w slocie (`slotWidth` = 440), a podniesienie slotu przeliczyłoby geometrię
-wszystkich pozostałych kart. Dlatego `overlayHeight` wchodzi do `maxCardHeight`
-(wysokość okna ma być stała), ale `slotWidth` zostaje nietknięty.
+**Nakładka NIE jest kartą karuzeli i nie może nią zostać.** Jako karta byłaby
+kolejną pozycją listy, na którą wjeżdża się kółkiem — a kółko nad formularzem
+należy do jego list, i karta przejeżdżająca obok w trakcie wpisywania hasła
+zabrałaby formularz spod ręki. Dlatego nakładka zastępuje cały pasek kart;
+`overlayHeight` wchodzi tylko do `maxCardHeight` (wysokość okna ma być stała).
 
 Rzeczy, które trzeba wyłączyć na czas nakładki, bo inaczej gryzą się z formularzem:
 `WheelHandler` wyspy (kółko należy wtedy do list panelu), przestawianie karty w `onPointerInsideChanged` oraz `showNotice` /
@@ -562,8 +568,9 @@ i steruje `kclockd`, `TimerService` liczy pozostały czas, `ClockCard.qml`
   `Component.onDestruction`, jak w karcie łączności.
 - `left` w delegacie **nie wolno** — to FINAL właściwość `Item` (linia
   kotwicy); błąd ładowania wywalił całą konfigurację.
-- Kropki stron karuzeli siedzą 6 px nad dołem wyspy — lista ma 14 px
-  marginesu na dole, inaczej nachodziły na ostatni wiersz.
+- Lista ma 14 px marginesu na dole — z czasów, gdy kropki stron karuzeli
+  siedziały 6 px nad dołem wyspy i nachodziły na ostatni wiersz. Dziś kropki
+  są pionowo przy prawej krawędzi (4 px od przycisków minutników).
 - **Testy zmieniają KClock użytkownika.** Minutnik testowy dzwoni na jego
   głośnikach. Do wyglądu: syntetyczna `priv.timers` w KOPII `TimerService`
   z wyłączonym `proc`. Powiadomienia: kopia na `dbus-run-session` +
@@ -869,7 +876,9 @@ Osiem ozdobników, każdy z własnym przełącznikiem. Wszystkie jednorazowe, wi
   szary, półprzezroczysty kształt i całe wypływanie ginęło. Wyspa wracająca z rozwinięcia jest jeszcze szeroka, więc pigułka
   czeka (`originBusy` ← `islandShrinking`). `pillHoverArea` zostaje w miejscu
   spoczynku — `voicePill.implicitWidth` to pełna szerokość, nie animowana.
-- **Głębia karuzeli** (`CardSlot`): odległość od `stripOffset`, więc
+- **Głębia karuzeli** (`CardSlot`): odległość środka slotu od `stripOffset`
+  w jednostkach `pitch` (wysokość slotu + `cardGap` — sloty mają różne
+  wysokości, więc nie indeks), więc
   w spoczynku i przy kartach stawianych przez wyspę (bez animacji paska)
   nic się nie dzieje.
 - **Kaskada** (`CascadeShift`): to `Translate`, nie `opacity` ani `y` —

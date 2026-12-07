@@ -5,10 +5,9 @@ import Quickshell.Networking
 
 // Nakładka Wi-Fi: po lewej lista sieci, po prawej formularz połączenia.
 //
-// To NIE jest karta karuzeli. Karta musiałaby się zmieścić w slocie
-// (slotWidth = 440) i podniosłaby ten slot wszystkim pozostałym kartom;
-// nakładka zamiast tego zastępuje cały pasek kart i rozciąga wyspę do
-// własnego rozmiaru — geometria karuzeli zostaje nietknięta.
+// To NIE jest karta karuzeli. Jako pozycja listy kart dałaby się przewinąć
+// kółkiem w trakcie wpisywania hasła; nakładka zamiast tego zastępuje cały
+// pasek kart i rozciąga wyspę do własnego rozmiaru.
 //
 // Hover sumujemy z KAŻDEGO elementu osobno (patrz controlsHovered w wyspie):
 // element pod kursorem przejmuje hover na wyłączność, więc bez tej sumy

@@ -589,8 +589,8 @@ PanelWindow {
     // ---- nakładki (Wi-Fi, Bluetooth) ----
     // "" | "wifi" | "bluetooth". Nakładka zastępuje pasek kart i rozciąga
     // wyspę do overlayWidth x overlayHeight. Świadomie NIE jest kartą
-    // karuzeli: karta musiałaby zmieścić się w slocie (slotWidth = 440),
-    // a podniesienie slotu przestawiłoby geometrię wszystkich kart.
+    // karuzeli: jako pozycja listy kart dałaby się przewinąć kółkiem,
+    // a karta przejeżdżająca w trakcie wpisywania hasła zabrałaby formularz.
     property string overlayMode: ""
     readonly property bool overlayOpen: overlayMode !== ""
 
