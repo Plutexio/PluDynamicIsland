@@ -57,7 +57,6 @@ Powiadomienia i tak trafiają do historii, tylko nie widać dymka.
   na całej karcie jak dymek, trwający transfer plików, historia z przyciskiem
   otwarcia aplikacji przy każdym wpisie). Kropki na dole
   pokazują aktywną kartę.
-  Kliknięcie przypina wyspę w stanie rozwiniętym (`pinned`).
 - **Przy nowym powiadomieniu** — rozwija się sama na ~4,5 s na karcie
   powiadomień, potem wraca na kartę, na której była. Świeże powiadomienie
   zajmuje całą kartę, niższą niż historia (`popupHeight` 118 px zamiast

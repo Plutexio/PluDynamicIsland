@@ -255,10 +255,8 @@ PanelWindow {
     contentItem.opacity: shownOpacity
     visible: !hiddenByUser || shownOpacity > 0
 
-    // Przypięta wyspa wróciłaby po odkryciu od razu rozwinięta, a schowane
-    // okno z klawiaturą Exclusive zjadałoby wszystkie klawisze — stąd i
-    // zamknięcie nakładki.
-    onHiddenByUserChanged: if (hiddenByUser) { pinned = false; overlayMode = ""; }
+    // Schowane okno z klawiaturą Exclusive zjadałoby wszystkie klawisze.
+    onHiddenByUserChanged: if (hiddenByUser) overlayMode = "";
 
     // Rozmiar DOCELOWY wyspy — bez animacji. Maska wejściowa i obszar reagujący
     // na kursor muszą wyprzedzać animację rozwijania: gdyby szły za animowaną
@@ -330,7 +328,6 @@ PanelWindow {
             collapseTimer.restart();
         }
     }
-    property bool pinned: false
     property bool notice: false   // krótkie auto-rozwinięcie, "powiadomienie"
 
     // ---- zerknięcia w zwiniętej pigułce ----
@@ -597,10 +594,7 @@ PanelWindow {
     property string overlayMode: ""
     readonly property bool overlayOpen: overlayMode !== ""
 
-    function openOverlay(mode) {
-        root.pinned = false;      // nakładka i tak trzyma wyspę rozwiniętą
-        root.overlayMode = mode;
-    }
+    function openOverlay(mode) { root.overlayMode = mode; }
 
     function closeOverlay() { root.overlayMode = ""; }
 
@@ -613,7 +607,7 @@ PanelWindow {
     // Funkcja, nie właściwość: Date.now() nie jest zależnością powiązania.
     function justClosedOutside() { return Date.now() - outsideClosedAt < overlayReopenGuardMs; }
 
-    readonly property bool expanded: hovered || pinned || notice || overlayOpen || updateShown
+    readonly property bool expanded: hovered || notice || overlayOpen || updateShown
 
     // Karta (nazwa, nie indeks), do której wrócić po auto-rozwinięciu;
     // "" = nie wracać (muzyka zostaje na muzyce). Powiadomienie i transfer
@@ -624,7 +618,7 @@ PanelWindow {
     onNoticeChanged: {
         if (notice || keyBeforeNotice === "") return;
         const card = cardKeys.indexOf(keyBeforeNotice);
-        if (!hovered && !pinned && card >= 0) setCard(card, false);
+        if (!hovered && card >= 0) setCard(card, false);
         keyBeforeNotice = "";
     }
 
@@ -633,7 +627,7 @@ PanelWindow {
     Binding {
         target: NotificationService
         property: "held"
-        value: root.hovered || root.pinned
+        value: root.hovered
     }
 
     // ---- karty ----
@@ -1241,25 +1235,6 @@ PanelWindow {
             NumberAnimation { duration: 400; easing.type: Easing.OutCubic }
         }
 
-        scale: mouseArea.pressed ? 0.97 : 1.0
-        Behavior on scale {
-            NumberAnimation { duration: 160; easing.type: Easing.OutQuad }
-        }
-
-        // Klikanie w wyspę przypina ją rozwiniętą. Hover NIE jest tu obsługiwany —
-        // ta MouseArea ma rozmiar animowanej wyspy, więc gubiłaby kursor
-        // (patrz hoverArea wyżej). Kółka też nie bierze (brak onWheel), więc
-        // zdarzenia lecą do WheelHandlera niżej.
-        MouseArea {
-            id: mouseArea
-            anchors.fill: parent
-            // Nakładka i tak trzyma wyspę rozwiniętą, a klik w tło formularza
-            // przypinałby ją tylko po to, żeby po zamknięciu została otwarta.
-            // To samo przy pytaniu o aktualizację.
-            enabled: !root.overlayOpen && !root.updateShown
-            onClicked: root.pinned = !root.pinned
-        }
-
         // Kółko przewija karty. Siedzi na wyspie, nie na podkładce hovera —
         // podkładka leży pod spodem i zdarzenia by do niej nie doszły.
         WheelHandler {
@@ -1669,8 +1644,7 @@ PanelWindow {
                             }
 
                             // Bez hovera, więc nie zabiera go podkładce i nie musi
-                            // trafiać do controlsHovered. Klik nie przypina wyspy —
-                            // MouseArea wyspy leży niżej i go nie dostaje.
+                            // trafiać do controlsHovered.
                             MouseArea {
                                 id: artClick
                                 anchors.fill: parent

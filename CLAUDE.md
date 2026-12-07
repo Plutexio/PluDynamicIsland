@@ -82,7 +82,8 @@ policz i zmierz, ale nie twierdź, że interakcja działa.
 Trasę kliknięć da się za to sprawdzić bez kompozytora: `import QtTest` w KOPII,
 `TestCase { id: tc; when: false }` i `tc.mouseClick(item, x, y, Qt.MiddleButton)`
 (także `mousePress`/`mouseMove`/`mouseWheel`) wstrzykują zdarzenia wprost do okna.
-Sztuczny ruch przestawia hover i wyspa się zwija, więc na czas testu `pinned = true`.
+Sztuczny ruch przestawia hover i wyspa się zwija, więc na czas testu w kopii
+`expanded` dostaje `|| true`.
 `WlrLayershell.layer: WlrLayer.Background` w kopii chowa okno testowe pod oknami.
 To dowód na trasę zdarzeń, nie na hover pod prawdziwym kursorem.
 
@@ -218,8 +219,7 @@ wszystkich pozostałych kart. Dlatego `overlayHeight` wchodzi do `maxCardHeight`
 (wysokość okna ma być stała), ale `slotWidth` zostaje nietknięty.
 
 Rzeczy, które trzeba wyłączyć na czas nakładki, bo inaczej gryzą się z formularzem:
-`WheelHandler` wyspy (kółko należy wtedy do list panelu), `MouseArea` przypinająca
-wyspę, przestawianie karty w `onPointerInsideChanged` oraz `showNotice` /
+`WheelHandler` wyspy (kółko należy wtedy do list panelu), przestawianie karty w `onPointerInsideChanged` oraz `showNotice` /
 `showCardNotice` — wyskakująca karta powiadomień w trakcie wpisywania hasła
 zabrałaby wyspę spod ręki.
 
