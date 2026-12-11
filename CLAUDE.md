@@ -456,6 +456,11 @@ kanał. Na stdout pełne migawki `type:"state"` tylko przy zmianie, na stdin
 - Pakiet ucha podaje słuchawkę główną/drugą, nie L/P. Mapowanie: pierwsza
   słuchawka w pakiecie baterii = główna. Surowe bajty ucha są przeliczane przy
   każdej baterii, bo główna może się zamienić.
+- `connected` znaczy „słuchawki odpowiedziały”, nie „gniazdo otwarte”. Kanał
+  potrafi zostać przyjęty i milczeć w nieskończoność (zmierzone po połączeniu
+  w trakcie zestawiania A2DP: 30 min bez bajtu). Po `SILENCE_TIMEOUT_MS`
+  ciszy mostek zamyka kanał i ponawia, bez ogłaszania połączenia, więc
+  karta nie miga.
 - Bateria `255` i status `04` = brak odczytu; trzymamy ostatni z `live: false`.
 - `arrived()` nie strzela dla połączenia zastanego przy starcie
   (`startupGraceMs`) — instancja przeładowuje się na żywo i każda edycja

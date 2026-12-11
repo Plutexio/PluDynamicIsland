@@ -57,6 +57,14 @@ CONNECT_DELAY_MS = 1500     # po Connected=true kanał AAP bywa jeszcze niegotow
 RETRY_MS = 5000             # kolejna próba, dopóki urządzenie jest połączone
 CONNECT_TIMEOUT_S = 5
 
+# Otwarte gniazdo to jeszcze nie sesja. Słuchawki potrafią przyjąć kanał
+# i nie odpowiedzieć na nic, nawet na handshake — zmierzone po połączeniu,
+# które trafiło w zestawianie A2DP (avdtp "Connection refused" w tej samej
+# sekundzie): ani bajtu przez 30 min, przy drugim kliencie też, a nowy kanał
+# później odpowiadał od razu. Żywe słuchawki odpowiadają po 0,07–0,09 s,
+# więc po tylu ms ciszy kanał zamykamy i próbujemy od nowa.
+SILENCE_TIMEOUT_MS = 4000
+
 # Gdy AirPodsy łączą się same (wyjęte z etui), zestawiają ACL, AVRCP i AAP,
 # ale A2DP już nie — w PipeWire nie ma wtedy wyjścia, choć BlueZ mówi
 # Connected=true (zmierzone w logu bluetoothd: przy samodzielnym połączeniu
@@ -266,6 +274,8 @@ class Bridge:
         self.device_path = None      # urządzenie, z którym jest (albo ma być) sesja
         self.retry_source = None
         self.failed_attempts = 0
+        self.silence_source = None
+        self.pending = None          # (nazwa, adres) — kanał otwarty, słuchawki jeszcze milczą
         self.a2dp_source = None
         self.a2dp_attempts = 0
 
@@ -452,14 +462,38 @@ class Bridge:
         self.sock = sock
         self.sock_watch = GLib.io_add_watch(sock.fileno(), GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR,
                                             self.on_socket)
+        # Połączone ogłaszamy dopiero po pierwszej odpowiedzi (start_session).
+        self.pending = (str(props.get("Alias", props.get("Name", "AirPods"))), address)
+        self.silence_source = GLib.timeout_add(SILENCE_TIMEOUT_MS, self.on_silence)
+        return False
+
+    def start_session(self):
+        name, address = self.pending
+        self.pending = None
+        self.cancel_silence()
+        self.failed_attempts = 0
         state.update(blank_state())
         state["connected"] = True
-        state["name"] = str(props.get("Alias", props.get("Name", "AirPods")))
+        state["name"] = name
         state["address"] = address
         self.raw_ear = None
-        log(f"połączono z {state['name']}")
+        log(f"połączono z {name}")
         self.register_player(self.device_path.rsplit("/", 1)[0])
         emit_state()
+
+    def cancel_silence(self):
+        if self.silence_source is not None:
+            GLib.source_remove(self.silence_source)
+            self.silence_source = None
+
+    def on_silence(self):
+        self.silence_source = None
+        self.failed_attempts += 1
+        if self.failed_attempts == 1 or self.failed_attempts % 12 == 0:
+            log(f"kanał AAP otwarty, ale słuchawki milczą — ponawiam (próba {self.failed_attempts})")
+        self.close_session()
+        if self.device_path is not None:
+            self.schedule_connect(RETRY_MS)
         return False
 
     # ---- odtwarzacz AVRCP ----
@@ -489,6 +523,8 @@ class Bridge:
         self.player_adapter = None
 
     def close_session(self):
+        self.cancel_silence()
+        self.pending = None
         self.unregister_player()
         if self.sock_watch is not None:
             GLib.source_remove(self.sock_watch)
@@ -518,6 +554,10 @@ class Bridge:
             if self.device_path is not None:
                 self.schedule_connect(RETRY_MS)
             return False
+        # Każda odpowiedź się liczy — pierwsza (na handshake) ma inny nagłówek
+        # niż HEADER i handle_packet ją pomija.
+        if self.pending is not None:
+            self.start_session()
         self.handle_packet(packet)
         return True
 
@@ -601,7 +641,7 @@ class Bridge:
             code = NOISE_BY_NAME.get(cmd.get("value"))
             if code is None:
                 log(f"nieznany tryb: {cmd.get('value')}")
-            elif self.sock is None:
+            elif self.sock is None or self.pending is not None:
                 log("tryb odrzucony: brak połączenia z AirPodsami")
             else:
                 self.send_packet(bytes([4, 0, 4, 0, OP_CONTROL, 0, CONTROL_NOISE, code, 0, 0, 0]))

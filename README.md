@@ -893,6 +893,15 @@ Zmierzone na AirPods A3439 (product id `0x2030`, firmware 1.0.0):
   w geście: 0,39–0,56 s. Przytrzymanie nóżki (zmiana trybu) robią słuchawki
   same. Rejestracja przejmuje przyciski **wszystkich** słuchawek na adapterze,
   więc trwa tylko przy połączonych AirPodsach.
+- **Otwarty kanał to jeszcze nie sesja.** Połączenie, które trafiło
+  w zestawianie A2DP (w logu bluetoothd `avdtp … Connection refused` w tej
+  samej sekundzie), zostało przyjęte, ale słuchawki nie odpowiedziały na nic,
+  nawet na handshake. Drugi klient też nie dostał ani bajtu, a karta stała
+  bez baterii i bez czujnika ucha przez 30 min. Żywe słuchawki odpowiadają
+  po 0,07–0,09 s, więc mostek ogłasza połączenie dopiero po pierwszym
+  pakiecie, a po `SILENCE_TIMEOUT_MS` = 4 s ciszy zamyka kanał i ponawia.
+  Kolejność handshake'u nie ma znaczenia: „wszystko naraz”, „handshake,
+  odpowiedź, reszta” i „2 s ciszy, potem wszystko” działały tak samo.
 - Dwa klienty AAP naraz (np. dwie instancje wyspy) działają obok siebie.
   LibrePods razem z wyspą — niesprawdzone.
 
